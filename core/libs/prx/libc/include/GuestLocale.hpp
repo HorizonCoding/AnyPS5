@@ -560,6 +560,7 @@ extern "C" GuestLocale::Implementation* LibcSwapGlobalLocale_nid_no_patch(GuestL
 extern "C" GuestLocale::Implementation* LibcAcquireGlobalLocale_nid_no_patch();
 extern "C" void LibcReleaseLocale_nid_no_patch(GuestLocale::Implementation* locale);
 extern "C" GuestLocale::Facet* LibcPopRegisteredFacet_nid_no_patch();
+extern "C" void LibcRegisterFacTidyHandler_nid_no_patch(void (APS5_VABI *handler)());
 
 namespace GuestLocale {
 

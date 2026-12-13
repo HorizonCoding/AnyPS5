@@ -236,6 +236,18 @@ void CheckFacTidy() {
         "_Fac_tidy drains facets registered reentrantly during cleanup without deadlocking");
     Require(deletedOrder.size() == 2 && deletedOrder[0] == &outer && deletedOrder[1] == &nested,
         "_Fac_tidy deletes reentrantly registered facets");
+
+    releasedOrder.clear();
+    deletedOrder.clear();
+    GuestLocale::Facet exitFirst{&orderedVtable, 1, 0};
+    GuestLocale::Facet exitSecond{&orderedVtable, 1, 0};
+    _ZNSt6locale5facet9_RegisterEv_nid_postfix(&exitFirst);
+    _ZNSt6locale5facet9_RegisterEv_nid_postfix(&exitSecond);
+    cxa_finalize_nid_postfix(nullptr);
+    Require(releasedOrder.size() == 2 && releasedOrder[0] == &exitSecond && releasedOrder[1] == &exitFirst,
+        "exit-time finalization runs _Fac_tidy in LIFO order for registered facets");
+    Require(deletedOrder.size() == 2 && deletedOrder[0] == &exitSecond && deletedOrder[1] == &exitFirst,
+        "exit-time finalization deletes registered facets reaching zero references");
 }
 
 void CheckGuardedGuestPointers() {

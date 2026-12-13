@@ -43,6 +43,8 @@ namespace {
 std::mutex g_localeInitMutex;
 bool g_localeInitialized = false;
 std::vector<GuestLocale::Facet*> g_registeredFacets;
+bool g_registeredFacetsExitHooked = false;
+std::atomic<void (APS5_VABI *)()> g_facTidyHandler{nullptr};
 
 constexpr std::int64_t StandardStreamSlots = 8;
 std::mutex g_standardStreamMutex;
@@ -1988,13 +1990,40 @@ GuestLocale::Implementation* APS5_VABI _ZNSt6locale5_InitEv_nid_postfix() {
     return InitializedGlobalLocale();
 }
 
+static void APS5_VABI RunRegisteredFacetExitTidy() {
+    {
+        std::lock_guard<std::mutex> lock(g_localeInitMutex);
+        g_registeredFacetsExitHooked = false;
+    }
+    if (void (APS5_VABI *handler)() = g_facTidyHandler.load(std::memory_order_acquire)) {
+        handler();
+        return;
+    }
+    while (GuestLocale::Facet* facet = LibcPopRegisteredFacet_nid_no_patch()) {
+        if (facet->vtable == nullptr || facet->vtable->release == nullptr) continue;
+        if (GuestLocale::Facet* released = facet->vtable->release(facet)) {
+            if (released->vtable != nullptr && released->vtable->deleteObject != nullptr) {
+                released->vtable->deleteObject(released);
+            }
+        }
+    }
+}
+
 void APS5_VABI _ZNSt6locale5facet9_RegisterEv_nid_postfix(GuestLocale::Facet* self) {
     if (self == nullptr || self->vtable == nullptr) throw std::invalid_argument("locale register: invalid facet");
-    std::lock_guard<std::mutex> lock(g_localeInitMutex);
-    for (const auto* facet : g_registeredFacets) {
-        if (facet == self) throw std::runtime_error("locale register: duplicate facet");
+    bool registerExit = false;
+    {
+        std::lock_guard<std::mutex> lock(g_localeInitMutex);
+        for (const auto* facet : g_registeredFacets) {
+            if (facet == self) throw std::runtime_error("locale register: duplicate facet");
+        }
+        g_registeredFacets.push_back(self);
+        if (!g_registeredFacetsExitHooked) {
+            g_registeredFacetsExitHooked = true;
+            registerExit = true;
+        }
     }
-    g_registeredFacets.push_back(self);
+    if (registerExit) atexit_nid_postfix(RunRegisteredFacetExitTidy);
 }
 
 GuestLocale::Implementation* APS5_VABI _ZNSt6locale16_GetgloballocaleEv_nid_postfix() {
@@ -4508,6 +4537,10 @@ GuestLocale::Facet* LibcPopRegisteredFacet_nid_no_patch() {
     GuestLocale::Facet* facet = g_registeredFacets.back();
     g_registeredFacets.pop_back();
     return facet;
+}
+
+void LibcRegisterFacTidyHandler_nid_no_patch(void (APS5_VABI *handler)()) {
+    g_facTidyHandler.store(handler, std::memory_order_release);
 }
 
 GuestLocale::Implementation* LibcSwapGlobalLocale_nid_no_patch(GuestLocale::Implementation* next) {

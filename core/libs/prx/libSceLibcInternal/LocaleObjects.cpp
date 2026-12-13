@@ -263,3 +263,18 @@ void APS5_VABI _Fac_tidy_nid_postfix() {
 }
 
 }
+
+namespace {
+
+struct FacTidyHookRegistration {
+    FacTidyHookRegistration() {
+        LibcRegisterFacTidyHandler_nid_no_patch(&_Fac_tidy_nid_postfix);
+    }
+    ~FacTidyHookRegistration() {
+        LibcRegisterFacTidyHandler_nid_no_patch(nullptr);
+    }
+};
+
+const FacTidyHookRegistration g_facTidyHookRegistration;
+
+} // namespace
