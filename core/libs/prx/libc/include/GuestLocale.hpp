@@ -559,6 +559,9 @@ extern "C" const GuestLocale::FacetVtable* LibcLocimpVtable_nid_no_patch();
 extern "C" GuestLocale::Implementation* LibcSwapGlobalLocale_nid_no_patch(GuestLocale::Implementation* next);
 extern "C" GuestLocale::Implementation* LibcAcquireGlobalLocale_nid_no_patch();
 extern "C" void LibcReleaseLocale_nid_no_patch(GuestLocale::Implementation* locale);
+extern "C" GuestLocale::InputIterator APS5_VABI LibcMoneyGetCharDoGetLongDouble_nid_no_patch(const GuestLocale::Facet* self, GuestLocale::InputIterator first, GuestLocale::InputIterator last, bool international, GuestLocale::IosBase* stream, std::int32_t* state, long double* value);
+extern "C" GuestLocale::InputIterator APS5_VABI LibcMoneyGetCharDoGetString_nid_no_patch(const GuestLocale::Facet* self, GuestLocale::InputIterator first, GuestLocale::InputIterator last, bool international, GuestLocale::IosBase* stream, std::int32_t* state, GuestLocale::String* value);
+extern "C" GuestLocale::String* APS5_VABI LibcMoneyGetCharGetMfld_nid_no_patch(GuestLocale::String* result, const GuestLocale::Facet* self, GuestLocale::InputIterator* first, GuestLocale::InputIterator* last, bool international, GuestLocale::IosBase* stream, char* units);
 
 namespace GuestLocale {
 

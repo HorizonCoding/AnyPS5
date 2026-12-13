@@ -21,6 +21,7 @@
 
 extern "C" {
 extern std::uint64_t _ZNSt5ctypeIcE2idE_nid_postfix;
+extern std::uintptr_t _ZTVSt9money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE_nid_postfix[8];
 }
 
 namespace {
@@ -448,9 +449,28 @@ void CheckCharMoneyGet() {
     const auto getMfld = Export<GetMfldFn>("_ZNKSt9money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE8_GetmfldERS3_S5_bRSt8ios_basePc_nid_postfix");
     const auto doGetLd = Export<DoGetLdFn>("_ZNKSt9money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_bRSt8ios_baseRNSt5_IosbIiE8_IostateERe_nid_postfix");
     const auto doGetStr = Export<DoGetStrFn>("_ZNKSt9money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE6do_getES3_S3_bRSt8ios_baseRNSt5_IosbIiE8_IostateERSs_nid_postfix");
+    const auto getLd = Export<DoGetLdFn>("_ZNKSt9money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE3getES3_S3_bRSt8ios_baseRNSt5_IosbIiE8_IostateERe_nid_postfix");
+    const auto getStr = Export<DoGetStrFn>("2fxdcyt5tGs_nid_no_patch_cut");
 
-    GuestLocale::Facet facet{&g_testFacet, 1, 0};
+    GuestLocale::Facet facet{reinterpret_cast<const GuestLocale::FacetVtable*>(&_ZTVSt9money_getIcSt19istreambuf_iteratorIcSt11char_traitsIcEEE_nid_postfix[2]), 1, 0};
     GuestLocale::IosBase stream{};
+
+    {
+        auto sb = MakeBufferedInput("-31415");
+        BindBufferedInput(sb);
+        std::int32_t state = 0;
+        long double value = 0.0L;
+        getLd(&facet, MakeCharIter(&sb.buffer), MakeCharIter(nullptr), false, &stream, &state, &value);
+        Require(state == 1 && value == -31415.0L, "get(long double) reaches do_get through libc _ZTVSt9money_getIc...");
+
+        auto sb2 = MakeBufferedInput("-27182");
+        BindBufferedInput(sb2);
+        state = 0;
+        GuestLocale::String digits = MakeEmptyGuestString();
+        getStr(&facet, MakeCharIter(&sb2.buffer), MakeCharIter(nullptr), false, &stream, &state, &digits);
+        Require(state == 1 && ReadGuestString(digits) == "-27182", "get(string) reaches do_get through libc _ZTVSt9money_getIc...");
+        GuestLocale::ReleaseStringStorage(digits);
+    }
 
     {
         auto sb = MakeBufferedInput("-   42xyz");
